@@ -313,6 +313,7 @@ export function OrchestratorWorkspace({
     todos: todos === undefined ? todoFallback : todosBadgeCount(todos, openFlags, root.threadId),
     scripts: scripts.running,
     usage: cooldownCount,
+    history: 0,
   };
 
   const orientation = resolveDeckOrientation(prefs.orientation, size.width, size.height);

@@ -17,6 +17,8 @@ import {
   deleteCooldownAt,
   deleteRoleAt,
   fetchMemberAt,
+  fetchPlanListAt,
+  fetchPlanTimelineAt,
   fetchQuestionDetailAt,
   fetchRoleGuidelinesPreviewAt,
   type Mutated,
@@ -563,6 +565,42 @@ export const questionDetailAtomFamily = Atom.family((key: string) => {
     )
     .pipe(Atom.withLabel(`fork-orchestration:question-detail:${key}`));
 });
+
+/** On demand for the History tab; a new stamp reads again. */
+export const planListAtomFamily = Atom.family((key: string) => {
+  const { threadId }: { threadId: string; stamp: string } = JSON.parse(key);
+  return orchestrationRuntime
+    .atom(
+      Effect.try({
+        try: () => threadUrl(threadId, "plans"),
+        catch: () => NOT_FOUND_URL,
+      }).pipe(
+        Effect.flatMap(fetchPlanListAt),
+        Effect.orElseSucceed(() => ({ _tag: "Unsupported" }) as const),
+      ),
+    )
+    .pipe(Atom.withLabel(`fork-orchestration:plan-list:${key}`));
+});
+
+export const planListKey = (threadId: string, stamp: string) => JSON.stringify({ threadId, stamp });
+
+export const planTimelineAtomFamily = Atom.family((key: string) => {
+  const { threadId, planId }: { threadId: string; planId: string; stamp: string } = JSON.parse(key);
+  return orchestrationRuntime
+    .atom(
+      Effect.try({
+        try: () => threadUrl(threadId, `plans/${encodeURIComponent(planId)}/timeline`),
+        catch: () => NOT_FOUND_URL,
+      }).pipe(
+        Effect.flatMap(fetchPlanTimelineAt),
+        Effect.orElseSucceed(() => ({ _tag: "Unsupported" }) as const),
+      ),
+    )
+    .pipe(Atom.withLabel(`fork-orchestration:plan-timeline:${key}`));
+});
+
+export const planTimelineKey = (threadId: string, planId: string, stamp: string) =>
+  JSON.stringify({ threadId, planId, stamp });
 
 export const questionDetailKey = (threadId: string, questionId: string) =>
   JSON.stringify({ threadId, questionId });

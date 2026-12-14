@@ -674,6 +674,60 @@ export const TreeBurn = Schema.Struct({
 });
 export type TreeBurn = typeof TreeBurn.Type;
 
+/** One change in a plan's history. Reconstructed entries are inferred from timestamps on plans
+ * that ran before history was recorded, and their outcome may be unknown. */
+export const PlanTimelineEvent = Schema.Struct({
+  // Unique within one timeline: `e<n>` for a recorded event, `r…` for a reconstructed one.
+  id: Schema.String,
+  at: Schema.String,
+  kind: Schema.String,
+  nodeId: Schema.NullOr(Schema.String),
+  from: Schema.NullOr(Schema.String),
+  to: Schema.NullOr(Schema.String),
+  threadId: Schema.NullOr(Schema.String),
+  label: Schema.NullOr(Schema.String),
+  reconstructed: Schema.Boolean,
+});
+export type PlanTimelineEvent = typeof PlanTimelineEvent.Type;
+
+export const PlanTimeline = Schema.Struct({
+  version: Schema.Literal(1),
+  planId: Schema.String,
+  title: Schema.String,
+  state: Schema.String,
+  createdAt: Schema.String,
+  archivedAt: Schema.NullOr(Schema.String),
+  // When the server read it: a step still running counts its time up to here.
+  computedAt: Schema.String,
+  // Steps as they are now; removed steps appear only in events.
+  nodes: Schema.Array(
+    Schema.Struct({
+      nodeId: Schema.String,
+      title: Schema.String,
+      kind: Schema.String,
+      status: Schema.String,
+    }),
+  ),
+  events: Schema.Array(PlanTimelineEvent),
+  // The oldest recorded events were left out to keep the response bounded.
+  truncated: Schema.Boolean,
+});
+export type PlanTimeline = typeof PlanTimeline.Type;
+
+export const PlanList = Schema.Struct({
+  version: Schema.Literal(1),
+  plans: Schema.Array(
+    Schema.Struct({
+      planId: Schema.String,
+      title: Schema.String,
+      state: Schema.String,
+      createdAt: Schema.String,
+      archivedAt: Schema.NullOr(Schema.String),
+    }),
+  ),
+});
+export type PlanList = typeof PlanList.Type;
+
 export const RoleSaveRequest = Schema.Struct({
   label: Schema.optionalKey(Schema.String),
   glyph: Schema.optionalKey(RoleGlyphKeySchema),

@@ -16,6 +16,11 @@ import { importFronts, type LegacyFronts, retireImportedFronts } from "./cutover
 import { deleteBoundRoot, setBoundRoot } from "./membershipCache.ts";
 import { publishRevision } from "./revisionFeed.ts";
 import {
+  makePlanHistoryQueries,
+  PLAN_HISTORY_MIGRATION,
+  type PlanHistoryQueries,
+} from "./planHistory.ts";
+import {
   makePlanQueries,
   PLAN_DECISION_PREREQ_MIGRATION,
   PLAN_DECISIONS_V16_MIGRATION,
@@ -468,6 +473,7 @@ export class OrchStore extends Context.Service<
     ) => Effect.Effect<A, E, R>;
     readonly todos: TodoQueries;
     readonly plans: PlanQueries;
+    readonly planHistory: PlanHistoryQueries;
     readonly questions: QuestionQueries;
     readonly threadRevision: (threadId: string) => StoreResult<number>;
     readonly getMode: (threadId: string) => StoreResult<ModeRow | null>;
@@ -1107,6 +1113,8 @@ export const MIGRATIONS: ReadonlyArray<readonly [number, ReadonlyArray<string>]>
       `ALTER TABLE fork_orch_questions ADD COLUMN asker_run_id TEXT`,
     ],
   ],
+  // An append-only history of plan changes, for replaying a plan after it ran.
+  [26, PLAN_HISTORY_MIGRATION],
 ];
 
 export const KNOWN_VERSION = MIGRATIONS.at(-1)![0];
@@ -3208,6 +3216,7 @@ const make = Effect.fn("OrchStore.make")(function* (options: StoreOptions) {
   return OrchStore.of({
     todos,
     plans,
+    planHistory: makePlanHistoryQueries({ sql, query }),
     questions,
     withTodoLock,
     withPlanLock,

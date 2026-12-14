@@ -33,6 +33,8 @@ import {
   OpsPartialResponse,
   type OpsSection,
   OrchestrationErrorResponse,
+  PlanList,
+  PlanTimeline,
   QuestionDetailResponse,
   RoleDeleteResponse,
   type RoleGuidelinesSaveRequest,
@@ -108,6 +110,8 @@ const fetchJsonAt = Effect.fn("orchestration.fetch")(function* <S extends Schema
 
 export const fetchMemberAt = (url: string) => fetchJsonAt(url, MemberResponse);
 export const fetchQuestionDetailAt = (url: string) => fetchJsonAt(url, QuestionDetailResponse);
+export const fetchPlanListAt = (url: string) => fetchJsonAt(url, PlanList);
+export const fetchPlanTimelineAt = (url: string) => fetchJsonAt(url, PlanTimeline);
 
 export interface ReadyModes {
   readonly _tag: "Ready";

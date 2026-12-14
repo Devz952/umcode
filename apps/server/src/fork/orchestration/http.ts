@@ -63,6 +63,7 @@ import { raiseBarrier } from "./admission.ts";
 import { applyMode, bootScan, resolveMembership, shellFacts } from "./membership.ts";
 import { cachedMembership, isTopLevel } from "./membershipCache.ts";
 import { planRoutesLayer } from "./planHttp.ts";
+import { planList, planTimeline } from "./planTimeline.ts";
 import { kickPromotion, promotionBarrierToken } from "./promotion.ts";
 import { clearCooldown, cooldownView, ownerCooldown, putCooldown } from "./roles/cooldowns.ts";
 import { providerSnapshot } from "./roles/cache.ts";
@@ -105,6 +106,8 @@ import {
   type OpsSection,
   type OpsResponse,
   type OrchErrorResponse,
+  type PlanList,
+  type PlanTimeline,
   type QuestionDetailResponse,
   type RoleConfigView,
   type RoleGuidelinesPreviewResponse,
@@ -148,7 +151,9 @@ type Ok =
   | TodoActionResponse
   | QuestionDetailResponse
   | FlagDismissResponse
-  | PutAChatBindingResponse;
+  | PutAChatBindingResponse
+  | PlanList
+  | PlanTimeline;
 
 const ok = (body: Ok) => HttpServerResponse.jsonUnsafe(body, { headers: NO_STORE });
 
@@ -514,6 +519,47 @@ const opsRoute = (services: Services) =>
           version: ORCH_API_VERSION,
           ...withLegacySinceMs(snapshot.sections, nowMs),
         } as OpsPartialResponse);
+      }),
+    ),
+  );
+
+const planListRoute = (services: Services) =>
+  HttpRouter.add(
+    "GET",
+    `${ORCH_ROUTE}/threads/:threadId/plans`,
+    guarded(services)(
+      Effect.gen(function* () {
+        yield* authorize(AuthOrchestrationReadScope);
+        const threadId = yield* pathThreadId();
+        const membership = yield* rootOf(threadId);
+        return ok(
+          yield* planList(membership.rootThreadId).pipe(
+            Effect.mapError(internal("Could not list the plans.")),
+          ),
+        );
+      }),
+    ),
+  );
+
+const planTimelineRoute = (services: Services) =>
+  HttpRouter.add(
+    "GET",
+    `${ORCH_ROUTE}/threads/:threadId/plans/:planId/timeline`,
+    guarded(services)(
+      Effect.gen(function* () {
+        yield* authorize(AuthOrchestrationReadScope);
+        const threadId = yield* pathThreadId();
+        const planId = (yield* HttpRouter.params).planId ?? "";
+        const membership = yield* rootOf(threadId);
+        const timeline = yield* planTimeline(membership.rootThreadId, planId).pipe(
+          Effect.mapError(internal("Could not read the plan history.")),
+        );
+        if (timeline === null) {
+          return yield* Effect.fail(
+            fail(404, "not_found", "That plan is not in this orchestration."),
+          );
+        }
+        return ok(timeline);
       }),
     ),
   );
@@ -1229,6 +1275,8 @@ export const routesLayer = Layer.unwrap(
       memberRoute(services),
       modeRoute(services),
       opsRoute(services),
+      planListRoute(services),
+      planTimelineRoute(services),
       todoActionRoute(services),
       questionRoute(services),
       flagDismissRoute(services),

@@ -219,7 +219,7 @@ function Deck({ members = MEMBERS }: { readonly members?: ReadonlyArray<string> 
           tree={tree}
           selection={selection}
           activeTab="tree"
-          tabCounts={{ tree: members.length, plan: 0, todos: 0, scripts: 0, usage: 0 }}
+          tabCounts={{ tree: members.length, plan: 0, todos: 0, scripts: 0, usage: 0, history: 0 }}
           pinnedSet={new Set(members)}
           focusedPaneId={focused}
           chatOpen

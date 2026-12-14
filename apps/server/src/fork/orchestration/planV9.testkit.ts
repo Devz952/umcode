@@ -1,3 +1,4 @@
+import { PLAN_HISTORY_MIGRATION } from "./planHistory.ts";
 import * as Effect from "effect/Effect";
 
 import { ownerSetPlanReview } from "./planReview.ts";
@@ -125,7 +126,18 @@ const V16_TN8_TRIGGER =
     statement.startsWith("CREATE TRIGGER fork_orch_plan_nodes_tn8 "),
   ) ?? "missing fork_orch_plan_nodes_tn8";
 
+/** Drops the plan history triggers first: later downgrades drop columns they read. */
+const V26_TO_V25_STATEMENTS: ReadonlyArray<string> = [
+  ...PLAN_HISTORY_MIGRATION.flatMap((statement) => {
+    const name = /^CREATE TRIGGER (\S+)/.exec(statement)?.[1];
+    return name === undefined ? [] : [`DROP TRIGGER IF EXISTS ${name}`];
+  }),
+  "DROP TABLE IF EXISTS fork_orch_plan_events",
+  "PRAGMA user_version = 25",
+];
+
 export const V25_TO_V24_STATEMENTS: ReadonlyArray<string> = [
+  ...V26_TO_V25_STATEMENTS,
   "ALTER TABLE fork_orch_questions DROP COLUMN asker_task_id",
   "ALTER TABLE fork_orch_questions DROP COLUMN asker_run_id",
   "PRAGMA user_version = 24",

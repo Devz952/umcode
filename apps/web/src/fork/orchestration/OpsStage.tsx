@@ -4,6 +4,7 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import type { ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import {
+  HistoryIcon,
   ArrowLeftIcon,
   DiffIcon,
   GaugeIcon,
@@ -44,6 +45,7 @@ import { ROLE_TINT_COLOR, RoleGlyph, statusDotClass } from "./roles/RoleGlyph";
 import { SideChatFronts } from "./SideChatFronts";
 import { TodosHoldsTab } from "./TodosHoldsTab";
 import { formatTokens } from "./tree";
+import { PlanReplayTab } from "./PlanReplayTab";
 import { UsageTab } from "./UsageTab";
 import type { FlagView, TreeNode, UndeliveredUnpark } from "./wire";
 
@@ -57,6 +59,7 @@ const OPS_TABS: ReadonlyArray<{
   { id: "todos", label: "Todos", Icon: ListTodoIcon },
   { id: "scripts", label: "Scripts", Icon: WorkflowIcon },
   { id: "usage", label: "Roles & Limits", Icon: GaugeIcon },
+  { id: "history", label: "History", Icon: HistoryIcon },
 ];
 
 const NO_TREE: ReadonlyArray<TreeNode> = [];
@@ -326,6 +329,10 @@ export function OpsStage({
       ) : activeTab === "scripts" ? (
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <ScriptRunsList threadRef={root} scripts={scripts} />
+        </div>
+      ) : activeTab === "history" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <PlanReplayTab root={root} />
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto p-4">

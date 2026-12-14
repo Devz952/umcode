@@ -5,7 +5,7 @@ import { getLocalStorageItem, setLocalStorageItem } from "~/hooks/useLocalStorag
 import { needsOwnerInput } from "./questionsLogic";
 import type { TreeNode } from "./wire";
 
-export type OpsPaneTab = "tree" | "plan" | "todos" | "scripts" | "usage";
+export type OpsPaneTab = "tree" | "plan" | "todos" | "scripts" | "usage" | "history";
 
 export const OPS_PANE_TABS: ReadonlyArray<OpsPaneTab> = [
   "tree",
@@ -13,6 +13,7 @@ export const OPS_PANE_TABS: ReadonlyArray<OpsPaneTab> = [
   "todos",
   "scripts",
   "usage",
+  "history",
 ];
 
 export type DeckOrientationMode = "auto" | "horizontal" | "vertical";
