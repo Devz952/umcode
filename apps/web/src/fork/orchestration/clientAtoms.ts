@@ -17,6 +17,7 @@ import {
   deleteCooldownAt,
   deleteRoleAt,
   fetchMemberAt,
+  fetchPlanUsageAt,
   fetchQuestionDetailAt,
   fetchRoleGuidelinesPreviewAt,
   type Mutated,
@@ -563,6 +564,25 @@ export const questionDetailAtomFamily = Atom.family((key: string) => {
     )
     .pipe(Atom.withLabel(`fork-orchestration:question-detail:${key}`));
 });
+
+/** On demand: the Plan usage view reads it; a new stamp (plan revision or a refresh) reads again. */
+export const planUsageAtomFamily = Atom.family((key: string) => {
+  const { threadId, planId }: { threadId: string; planId: string; stamp: string } = JSON.parse(key);
+  return orchestrationRuntime
+    .atom(
+      Effect.try({
+        try: () => threadUrl(threadId, `plans/${encodeURIComponent(planId)}/usage`),
+        catch: () => NOT_FOUND_URL,
+      }).pipe(
+        Effect.flatMap(fetchPlanUsageAt),
+        Effect.orElseSucceed(() => ({ _tag: "Unsupported" }) as const),
+      ),
+    )
+    .pipe(Atom.withLabel(`fork-orchestration:plan-usage:${key}`));
+});
+
+export const planUsageKey = (threadId: string, planId: string, stamp: string) =>
+  JSON.stringify({ threadId, planId, stamp });
 
 export const questionDetailKey = (threadId: string, questionId: string) =>
   JSON.stringify({ threadId, questionId });

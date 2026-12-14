@@ -80,6 +80,8 @@ import {
 import { type OrchStale, OrchStore, storeLayer, type OutboxRow } from "./store.ts";
 import { ownerTodoAction, publishTodoChange, recheckSet, todoView } from "./todos.ts";
 import { burnLayer } from "./usage/burn.ts";
+import { planUsage } from "./usage/planUsage.ts";
+import * as UsageService from "../../usage/UsageService.ts";
 import {
   CooldownRequest,
   FlagKind,
@@ -105,6 +107,7 @@ import {
   type OpsSection,
   type OpsResponse,
   type OrchErrorResponse,
+  type PlanUsage,
   type QuestionDetailResponse,
   type RoleConfigView,
   type RoleGuidelinesPreviewResponse,
@@ -148,7 +151,8 @@ type Ok =
   | TodoActionResponse
   | QuestionDetailResponse
   | FlagDismissResponse
-  | PutAChatBindingResponse;
+  | PutAChatBindingResponse
+  | PlanUsage;
 
 const ok = (body: Ok) => HttpServerResponse.jsonUnsafe(body, { headers: NO_STORE });
 
@@ -514,6 +518,29 @@ const opsRoute = (services: Services) =>
           version: ORCH_API_VERSION,
           ...withLegacySinceMs(snapshot.sections, nowMs),
         } as OpsPartialResponse);
+      }),
+    ),
+  );
+
+const planUsageRoute = (services: Services) =>
+  HttpRouter.add(
+    "GET",
+    `${ORCH_ROUTE}/threads/:threadId/plans/:planId/usage`,
+    guarded(services)(
+      Effect.gen(function* () {
+        yield* authorize(AuthOrchestrationReadScope);
+        const threadId = yield* pathThreadId();
+        const planId = (yield* HttpRouter.params).planId ?? "";
+        const membership = yield* rootOf(threadId);
+        const usage = yield* planUsage(membership.rootThreadId, planId).pipe(
+          Effect.mapError(internal("Could not read the plan usage.")),
+        );
+        if (usage === null) {
+          return yield* Effect.fail(
+            fail(404, "not_found", "That plan is not in this orchestration."),
+          );
+        }
+        return ok(usage);
       }),
     ),
   );
@@ -1224,11 +1251,16 @@ export const routesLayer = Layer.unwrap(
         instances.value,
       ) as Services;
     }
+    const usage = yield* Effect.serviceOption(UsageService.UsageService);
+    if (Option.isSome(usage)) {
+      services = Context.add(services, UsageService.UsageService, usage.value) as Services;
+    }
     return Layer.mergeAll(
       modesRoute(services),
       memberRoute(services),
       modeRoute(services),
       opsRoute(services),
+      planUsageRoute(services),
       todoActionRoute(services),
       questionRoute(services),
       flagDismissRoute(services),

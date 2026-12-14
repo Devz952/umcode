@@ -10,12 +10,18 @@ import { cn } from "~/lib/utils";
 import { opsRolesAtom, rootOpsAtom } from "./clientAtoms";
 import { BurnView } from "./usage/BurnView";
 import { LimitsView } from "./usage/LimitsView";
+import { PlanUsageView } from "./usage/PlanUsageView";
 import { RolesView } from "./roles/RolesView";
 
-const USAGE_VIEWS = ["limits", "burn", "roles"] as const;
+const USAGE_VIEWS = ["limits", "burn", "plan", "roles"] as const;
 type UsageView = (typeof USAGE_VIEWS)[number];
 
-const VIEW_LABEL: Record<UsageView, string> = { limits: "Limits", burn: "Burn", roles: "Roles" };
+const VIEW_LABEL: Record<UsageView, string> = {
+  limits: "Limits",
+  burn: "Burn",
+  plan: "Plan",
+  roles: "Roles",
+};
 const VIEW_STORAGE_KEY = "umcode:orch:usage-view";
 const ViewSchema = Schema.Literals(USAGE_VIEWS);
 
@@ -71,6 +77,10 @@ export function UsageTab({
       </div>
       {view === "burn" ? (
         <BurnView shown={shown} roles={roles?.roles ?? []} />
+      ) : view === "plan" &&
+        availability._tag !== "NotFound" &&
+        availability._tag !== "Unsupported" ? (
+        <PlanUsageView root={root} />
       ) : availability._tag === "NotFound" || availability._tag === "Unsupported" ? (
         <p className="text-sm text-muted-foreground">
           {availability._tag === "NotFound"

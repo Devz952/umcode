@@ -674,6 +674,43 @@ export const TreeBurn = Schema.Struct({
 });
 export type TreeBurn = typeof TreeBurn.Type;
 
+const PlanUsageAmount = {
+  tokens: Schema.Number,
+  // Null when no part of it could be priced; otherwise the priced part only.
+  costUsd: Schema.NullOr(Schema.Number),
+  // Tokens with no rate for their model (or no model), left out of costUsd.
+  unpricedTokens: Schema.Number,
+  // Some turn had no exact count (running, or the provider reports none).
+  unknown: Schema.Boolean,
+};
+
+/** Tokens and cost of the threads that worked a plan's nodes, nested subagents included. */
+export const PlanUsage = Schema.Struct({
+  version: Schema.Literal(1),
+  planId: Schema.String,
+  computedAt: Schema.String,
+  // Whether a rate table was available to price with.
+  pricing: Schema.Literals(["fresh", "cached", "unavailable"]),
+  total: Schema.Struct({ ...PlanUsageAmount, threads: Schema.Number }),
+  byNode: Schema.Array(
+    Schema.Struct({
+      nodeId: Schema.String,
+      title: Schema.String,
+      status: Schema.String,
+      threads: Schema.Number,
+      ...PlanUsageAmount,
+    }),
+  ),
+  byModel: Schema.Array(
+    Schema.Struct({
+      model: Schema.NullOr(Schema.String),
+      threads: Schema.Number,
+      ...PlanUsageAmount,
+    }),
+  ),
+});
+export type PlanUsage = typeof PlanUsage.Type;
+
 export const RoleSaveRequest = Schema.Struct({
   label: Schema.optionalKey(Schema.String),
   glyph: Schema.optionalKey(RoleGlyphKeySchema),
